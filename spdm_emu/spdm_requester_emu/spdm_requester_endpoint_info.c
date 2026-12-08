@@ -10,6 +10,16 @@
 
 extern void *m_spdm_context;
 
+#if LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP
+extern SOCKET m_socket;
+
+bool communicate_platform_data(SOCKET socket, uint32_t command,
+                               const uint8_t *send_buffer, size_t bytes_to_send,
+                               uint32_t *response,
+                               size_t *bytes_to_receive,
+                               uint8_t *receive_buffer);
+#endif /*LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP*/
+
 /**
  * This function executes SPDM endpoint info.
  *
@@ -23,6 +33,14 @@ libspdm_return_t do_get_endpoint_info_via_spdm(const uint32_t *session_id)
     uint8_t request_attributes;
     uint32_t ep_info_length;
     uint8_t ep_info_record[LIBSPDM_MAX_ENDPOINT_INFO_LENGTH];
+#if LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP
+    libspdm_data_parameter_t parameter;
+    uint32_t requester_capabilities_flag;
+    uint32_t responder_capabilities_flag;
+    size_t data_size;
+    uint32_t response;
+    size_t response_size;
+#endif /*LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP*/
 
     spdm_context = m_spdm_context;
 
@@ -38,6 +56,40 @@ libspdm_return_t do_get_endpoint_info_via_spdm(const uint32_t *session_id)
     if (LIBSPDM_STATUS_IS_ERROR(status)) {
         return status;
     }
+
+#if LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP
+    /* The Responder can send its own GET_ENDPOINT_INFO only in an encapsulated flow,
+     * which needs ENCAP_CAP on both sides, and only to a Requester with EP_INFO_CAP. */
+    libspdm_zero_mem(&parameter, sizeof(parameter));
+    parameter.location = LIBSPDM_DATA_LOCATION_LOCAL;
+    data_size = sizeof(requester_capabilities_flag);
+    libspdm_get_data(spdm_context, LIBSPDM_DATA_CAPABILITY_FLAGS, &parameter,
+                     &requester_capabilities_flag, &data_size);
+    parameter.location = LIBSPDM_DATA_LOCATION_CONNECTION;
+    data_size = sizeof(responder_capabilities_flag);
+    libspdm_get_data(spdm_context, LIBSPDM_DATA_CAPABILITY_FLAGS, &parameter,
+                     &responder_capabilities_flag, &data_size);
+    if (((SPDM_GET_CAPABILITIES_REQUEST_FLAGS_ENCAP_CAP & requester_capabilities_flag) == 0) ||
+        ((SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ENCAP_CAP & responder_capabilities_flag) == 0) ||
+        ((SPDM_GET_CAPABILITIES_REQUEST_FLAGS_EP_INFO_CAP & requester_capabilities_flag) == 0)) {
+        return LIBSPDM_STATUS_SUCCESS;
+    }
+
+    response_size = 0;
+    if (!communicate_platform_data(
+            m_socket,
+            SOCKET_SPDM_COMMAND_OOB_ENCAP_ENDPOINT_INFO, NULL,
+            0, &response, &response_size, NULL)) {
+        EMU_ERR("communicate_platform_data - SOCKET_SPDM_COMMAND_OOB_ENCAP_ENDPOINT_INFO fail\n");
+    } else {
+        status = libspdm_send_receive_encap_request(spdm_context, session_id);
+        if (LIBSPDM_STATUS_IS_ERROR(status)) {
+            EMU_ERR("libspdm_send_receive_encap_request - libspdm_get_endpoint_info - %x\n",
+                    (uint32_t)status);
+        }
+    }
+#endif /*LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP*/
+
     return LIBSPDM_STATUS_SUCCESS;
 }
 
