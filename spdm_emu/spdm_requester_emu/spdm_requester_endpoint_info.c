@@ -81,11 +81,13 @@ libspdm_return_t do_get_endpoint_info_via_spdm(const uint32_t *session_id)
             SOCKET_SPDM_COMMAND_OOB_ENCAP_ENDPOINT_INFO, NULL,
             0, &response, &response_size, NULL)) {
         EMU_ERR("communicate_platform_data - SOCKET_SPDM_COMMAND_OOB_ENCAP_ENDPOINT_INFO fail\n");
+        return LIBSPDM_STATUS_RECEIVE_FAIL;
     } else {
         status = libspdm_send_receive_encap_request(spdm_context, session_id);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
             EMU_ERR("libspdm_send_receive_encap_request - libspdm_get_endpoint_info - %x\n",
                     (uint32_t)status);
+            return status;
         }
     }
 #endif /*LIBSPDM_ENABLE_CAPABILITY_ENCAP_CAP*/
