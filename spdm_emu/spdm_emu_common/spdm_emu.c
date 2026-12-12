@@ -2165,6 +2165,16 @@ bool get_interface_ipv4(const char *if_name, struct in_addr *addr)
 #endif
 }
 
+/* A platform message goes out in four send() calls. With Nagle's algorithm on,
+ * the later ones wait for the ACK of the first, which the peer delays. Call
+ * this on every connected socket, whether it comes from connect() or accept(). */
+void set_tcp_nodelay(SOCKET socket)
+{
+    if (setsockopt(socket, IPPROTO_TCP, TCP_NODELAY, &(int){1}, sizeof(int)) < 0) {
+        printf("Cannot set TCP_NODELAY - %x\n", socket_errno());
+    }
+}
+
 bool init_client(SOCKET *sock, uint16_t port)
 {
     SOCKET client_socket;
@@ -2221,6 +2231,8 @@ bool init_client(SOCKET *sock, uint16_t port)
     }
 
     printf("connect success!\n");
+
+    set_tcp_nodelay(client_socket);
 
     *sock = client_socket;
     return true;

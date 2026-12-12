@@ -224,6 +224,8 @@ bool get_interface_ipv4(const char *if_name, struct in_addr *addr);
 
 bool init_client(SOCKET *sock, uint16_t port);
 
+void set_tcp_nodelay(SOCKET socket);
+
 bool read_bytes(const SOCKET socket, uint8_t *buffer,
                 uint32_t number_of_bytes);
 
