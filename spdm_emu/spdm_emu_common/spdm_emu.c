@@ -2222,6 +2222,12 @@ bool init_client(SOCKET *sock, uint16_t port)
 
     printf("connect success!\n");
 
+    /* SPDM messages are small requests and responses. Send each one at once
+     * instead of letting Nagle's algorithm wait for the peer's delayed ACK. */
+    if (setsockopt(client_socket, IPPROTO_TCP, TCP_NODELAY, &(int){1}, sizeof(int)) < 0) {
+        printf("Cannot set TCP_NODELAY - %x\n", socket_errno());
+    }
+
     *sock = client_socket;
     return true;
 }
