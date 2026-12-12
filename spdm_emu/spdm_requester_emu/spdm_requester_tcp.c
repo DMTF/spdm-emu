@@ -32,6 +32,7 @@ SOCKET CreateSocketAndRoleInquiry(SOCKET *sock, uint16_t port_number) {
         socket_cleanup();
         return INVALID_SOCKET;
     }
+    set_tcp_nodelay(incoming_socket);
 
     inet_ntop(AF_INET, &peer_address.sin_addr, buffer, sizeof(buffer));
     EMU_LOG("Connected to peer at: %s\n", buffer);

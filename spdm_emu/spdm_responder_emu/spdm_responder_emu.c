@@ -280,6 +280,7 @@ bool platform_server_routine(uint16_t port_number)
                 socket_cleanup();
                 return false;
             }
+            set_tcp_nodelay(m_server_socket);
 #ifdef TCP_KEEPIDLE
             /* A requester that vanishes without FIN or RST (link down, power loss)
              * would leave recv() blocked forever, so accept() never runs again.
