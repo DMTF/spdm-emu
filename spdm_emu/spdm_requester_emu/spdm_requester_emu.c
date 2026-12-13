@@ -6,6 +6,8 @@
 
 #include "spdm_requester_emu.h"
 
+#include <signal.h>
+
 uint8_t m_receive_buffer[LIBSPDM_MAX_SENDER_RECEIVER_BUFFER_SIZE];
 
 extern SOCKET m_socket;
@@ -325,6 +327,13 @@ int main(int argc, char *argv[])
     srand((unsigned int)time(NULL));
 
     process_args("spdm_requester_emu", argc, argv);
+
+#ifdef SIGPIPE
+    /* When the Responder has gone away, let send() fail with EPIPE, so that the
+     * Requester reports the error, closes its pcap file and exits 1, instead of
+     * being ended by the signal. */
+    signal(SIGPIPE, SIG_IGN);
+#endif /*SIGPIPE*/
     EMU_LOG("%s version 0.1\n", "spdm_requester_emu");
 
     if (m_use_transport_layer == SOCKET_TRANSPORT_TYPE_TCP) {
