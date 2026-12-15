@@ -21,9 +21,12 @@
  * @param request                       the SPDM vendor defined request message, start after pci_protocol_header_t, e.g. pci_ide_km_header_t.
  * @param request_size                  size in bytes of request.
  * @param response                      the SPDM vendor defined response message, start after pci_protocol_header_t, e.g. pci_ide_km_header_t.
- * @param response_size                 size in bytes of response.
+ * @param response_size                 On input, size in bytes of the response buffer.
+ *                                     On output, size in bytes of the response.
  *
  * @retval LIBSPDM_STATUS_SUCCESS               The SPDM vendor defined request is sent and response is received.
+ * @retval LIBSPDM_STATUS_INVALID_PARAMETER     The request is too large.
+ * @retval LIBSPDM_STATUS_BUFFER_TOO_SMALL      The response buffer is too small for the response.
  * @return ERROR                        The SPDM vendor defined response is not received correctly.
  **/
 libspdm_return_t pci_doe_spdm_vendor_send_receive_data_ex (
@@ -46,6 +49,10 @@ libspdm_return_t pci_doe_spdm_vendor_send_receive_data_ex (
     uint8_t rsp_vendor_id_len;
     pci_protocol_header_t *rsp_pci_protocol;
 
+    if (request_size > LIBPCIDOE_SPDM_VENDOR_MAX_MESSAGE_SIZE) {
+        return LIBSPDM_STATUS_INVALID_PARAMETER;
+    }
+
     req_payload_length = (uint32_t)(sizeof(pci_protocol_header_t) + request_size);
     req_payload = (void *)request_buffer;
     libspdm_copy_mem(req_payload, sizeof(pci_protocol_header_t), &pci_protocol, sizeof(pci_protocol_header_t));
@@ -53,7 +60,9 @@ libspdm_return_t pci_doe_spdm_vendor_send_receive_data_ex (
     libspdm_copy_mem(req_payload, request_size, request, request_size);
 
     rsp_vendor_id_len = sizeof(uint16_t);
-    rsp_payload_length = sizeof(response_buffer);
+    rsp_payload_length = (uint32_t)(sizeof(pci_protocol_header_t) +
+                                    LIBSPDM_MIN(*response_size,
+                                                LIBPCIDOE_SPDM_VENDOR_MAX_MESSAGE_SIZE));
 
     status = libspdm_vendor_send_request_receive_response (
         spdm_context, session_id,
