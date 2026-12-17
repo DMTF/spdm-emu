@@ -34,8 +34,7 @@ libspdm_return_t pci_ide_km_get_response_key_prog (const void *pci_doe_context,
 
     ide_km_request = request;
     ide_km_response = response;
-    if (request_size !=
-        sizeof(pci_ide_km_key_prog_t) + sizeof(pci_ide_km_aes_256_gcm_key_buffer_t)) {
+    if (request_size < sizeof(pci_ide_km_key_prog_t)) {
         return LIBSPDM_STATUS_INVALID_MSG_SIZE;
     }
     LIBSPDM_ASSERT (*response_size >= sizeof(pci_ide_km_kp_ack_t));
@@ -47,6 +46,17 @@ libspdm_return_t pci_ide_km_get_response_key_prog (const void *pci_doe_context,
     ide_km_response->stream_id = ide_km_request->stream_id;
     ide_km_response->key_sub_stream = ide_km_request->key_sub_stream;
     ide_km_response->port_index = ide_km_request->port_index;
+
+    /* PCIe 7.1 IDE_KM: a truncated KEY_PROG is acknowledged by KP_ACK with Status
+     * Incorrect Length, not by an error. Bytes beyond the expected length are
+     * discarded and the expected portion is processed normally. */
+    if (request_size <
+        sizeof(pci_ide_km_key_prog_t) + sizeof(pci_ide_km_aes_256_gcm_key_buffer_t)) {
+        ide_km_response->status = PCI_IDE_KM_KP_ACK_STATUS_INCORRECT_LENGTH;
+        libspdm_zero_mem ((void *)(ide_km_request + 1),
+                          request_size - sizeof(pci_ide_km_key_prog_t));
+        return LIBSPDM_STATUS_SUCCESS;
+    }
 
     status = pci_ide_km_device_key_prog (pci_doe_context, spdm_context, session_id,
                                          ide_km_request->stream_id,
