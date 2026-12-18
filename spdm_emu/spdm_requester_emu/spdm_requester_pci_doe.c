@@ -9,10 +9,14 @@
 void *m_pci_doe_context;
 #define DOE_DISCOVERY_VERSION 0
 
-extern uint8_t m_cxl_tsp_2nd_session_psk[CXL_TSP_2ND_SESSION_COUNT][CXL_TSP_2ND_SESSION_KEY_SIZE];
 uint8_t cxl_caps;
 
+#if LIBSPDM_ENABLE_CAPABILITY_PSK_CAP
+/* The CXL TSP secondary sessions are PSK sessions. */
+extern uint8_t m_cxl_tsp_2nd_session_psk[CXL_TSP_2ND_SESSION_COUNT][CXL_TSP_2ND_SESSION_KEY_SIZE];
+
 libspdm_return_t do_cxl_tsp_2nd_session_via_spdm(void *spdm_context, size_t index);
+#endif /* LIBSPDM_ENABLE_CAPABILITY_PSK_CAP */
 
 libspdm_return_t pci_doe_init_requester()
 {
@@ -487,7 +491,9 @@ libspdm_return_t cxl_tsp_process_session_message(void *spdm_context, uint32_t se
     uint8_t configuration_report_buffer[LIBCXLTSP_CONFIGURATION_REPORT_MAX_SIZE];
     uint32_t configuration_report_size;
     cxl_tsp_target_configuration_report_t *configuration_report;
+#if LIBSPDM_ENABLE_CAPABILITY_PSK_CAP
     bool result;
+#endif /* LIBSPDM_ENABLE_CAPABILITY_PSK_CAP */
     uint8_t te_state;
     cxl_tsp_memory_range_t memory_range[1];
 
@@ -548,6 +554,7 @@ libspdm_return_t cxl_tsp_process_session_message(void *spdm_context, uint32_t se
         device_configuration.explicit_ib_te_state_granularity_entry[6].length_index = 0xFF;
         device_configuration.explicit_ib_te_state_granularity_entry[7].length_index = 0xFF;
         libspdm_zero_mem (&device_2nd_session_info, sizeof(device_2nd_session_info));
+#if LIBSPDM_ENABLE_CAPABILITY_PSK_CAP
         if ((device_capabilities.configuration_features_supported &
              CXL_TSP_CONFIGURATION_FEATURES_SUPPORT_TARGET_SUPPORT_ADDITIONAL_SPDM_SESSIONS) != 0) {
             switch (device_capabilities.number_of_secondary_sessions) {
@@ -582,6 +589,7 @@ libspdm_return_t cxl_tsp_process_session_message(void *spdm_context, uint32_t se
                 }
             }
         }
+#endif /* LIBSPDM_ENABLE_CAPABILITY_PSK_CAP */
         status = cxl_tsp_set_configuration (m_pci_doe_context, spdm_context, &session_id,
                                             &device_configuration, &device_2nd_session_info);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
@@ -683,6 +691,7 @@ libspdm_return_t cxl_tsp_process_session_message(void *spdm_context, uint32_t se
         LIBSPDM_DEBUG((LIBSPDM_DEBUG_INFO, "set_te_state(%d) - 0x%02x\n", session_type, te_state));
     }
 
+#if LIBSPDM_ENABLE_CAPABILITY_PSK_CAP
     if (session_type == LIB_CXL_TSP_SESSION_TYPE_PRIMARY) {
         /* test CXL_TSP 2nd session */
         if ((device_capabilities.configuration_features_supported &
@@ -697,10 +706,12 @@ libspdm_return_t cxl_tsp_process_session_message(void *spdm_context, uint32_t se
             }
         }
     }
+#endif /* LIBSPDM_ENABLE_CAPABILITY_PSK_CAP */
 
     return LIBSPDM_STATUS_SUCCESS;
 }
 
+#if LIBSPDM_ENABLE_CAPABILITY_PSK_CAP
 libspdm_return_t do_cxl_tsp_2nd_session_via_spdm(void *spdm_context, size_t index)
 {
     libspdm_return_t status;
@@ -759,6 +770,7 @@ libspdm_return_t do_cxl_tsp_2nd_session_via_spdm(void *spdm_context, size_t inde
 
     return status;
 }
+#endif /* LIBSPDM_ENABLE_CAPABILITY_PSK_CAP */
 
 libspdm_return_t pci_doe_process_session_message(void *spdm_context, uint32_t session_id)
 {
