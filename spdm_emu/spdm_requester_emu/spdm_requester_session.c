@@ -6,11 +6,11 @@
 
 #include "spdm_requester_emu.h"
 
+extern void *m_spdm_context;
+
 #if (LIBSPDM_ENABLE_CAPABILITY_KEY_EX_CAP || LIBSPDM_ENABLE_CAPABILITY_PSK_CAP)
 
 extern SOCKET m_socket;
-
-extern void *m_spdm_context;
 
 bool communicate_platform_data(SOCKET socket, uint32_t command,
                                const uint8_t *send_buffer, size_t bytes_to_send,
@@ -269,6 +269,8 @@ libspdm_return_t do_session_via_spdm(bool use_psk)
     return status;
 }
 
+#endif /*(LIBSPDM_ENABLE_CAPABILITY_KEY_EX_CAP || LIBSPDM_ENABLE_CAPABILITY_PSK_CAP)*/
+
 #if LIBSPDM_ENABLE_CAPABILITY_SET_CERT_CAP
 /*
  * Return the KeyPairID that DIGESTS reported for the slot. SET_CERTIFICATE names the key pair that
@@ -495,5 +497,3 @@ libspdm_return_t do_certificate_provising_via_spdm(uint32_t* session_id)
 #endif /*LIBSPDM_ENABLE_CAPABILITY_SET_CERT_CAP*/
     return LIBSPDM_STATUS_SUCCESS;
 }
-
-#endif /*(LIBSPDM_ENABLE_CAPABILITY_KEY_EX_CAP || LIBSPDM_ENABLE_CAPABILITY_PSK_CAP)*/
