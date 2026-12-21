@@ -31,6 +31,7 @@ bool open_pcap_packet_file(const char *pcap_file_name)
     } else if (m_use_transport_layer == SOCKET_TRANSPORT_TYPE_PCI_DOE) {
         pcap_global_header.network = LINKTYPE_PCI_DOE;
     } else {
+        printf("!!!--pcap is only supported with --trans MCTP and PCI_DOE!!!\n");
         return false;
     }
 
