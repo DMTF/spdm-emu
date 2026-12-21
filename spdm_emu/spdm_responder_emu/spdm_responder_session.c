@@ -59,6 +59,12 @@ libspdm_return_t spdm_get_response_vendor_defined_request(
                                             SPDM_ERROR_CODE_INVALID_REQUEST, 0,
                                             response_size, response);
         }
+    } else {
+        /* no other transport has a handler for these requests */
+        libspdm_generate_error_response(
+            spdm_context, SPDM_ERROR_CODE_UNSUPPORTED_REQUEST,
+            ((const spdm_message_header_t *)request)->request_response_code,
+            response_size, response);
     }
     return LIBSPDM_STATUS_SUCCESS;
 }
