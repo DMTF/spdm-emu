@@ -31,6 +31,6 @@ libspdm_return_t spdm_send_receive_get_measurement(void *spdm_context,
                                                    uint8_t *measurement_record,
                                                    uint32_t *measurement_record_length);
 
-void spdm_device_evidence_collection (void *spdm_context);
+bool spdm_device_evidence_collection (void *spdm_context);
 
 #endif

@@ -6,7 +6,7 @@
 
 #include "spdm_device_attester_sample.h"
 
-void
+bool
 spdm_device_evidence_collection (void *spdm_context)
 {
     libspdm_return_t status;
@@ -27,7 +27,7 @@ spdm_device_evidence_collection (void *spdm_context)
                                       cert_chain.cert_chain);
     if (LIBSPDM_STATUS_IS_ERROR(status)) {
         printf("libspdm_get_certificate (slot=%d) - %x\n", slot_id, (uint32_t)status);
-        return;
+        return false;
     }
     if (status == LIBSPDM_STATUS_VERIF_NO_AUTHORITY) {
         printf("Slot %d: certificate chain matches no provisioned root "
@@ -35,9 +35,11 @@ spdm_device_evidence_collection (void *spdm_context)
     }
     cert_chain_name[18] = slot_id + '0';
     LIBSPDM_DEBUG((LIBSPDM_DEBUG_INFO, "write file - %s\n", cert_chain_name));
-    libspdm_write_output_file (cert_chain_name,
-                               cert_chain.cert_chain,
-                               cert_chain.cert_chain_size);
+    if (!libspdm_write_output_file (cert_chain_name,
+                                    cert_chain.cert_chain,
+                                    cert_chain.cert_chain_size)) {
+        return false;
+    }
 
     /* setup session based on slot 0 */
     status = libspdm_start_session(
@@ -49,7 +51,7 @@ spdm_device_evidence_collection (void *spdm_context)
         NULL, NULL);
     if (LIBSPDM_STATUS_IS_ERROR(status)) {
         printf("libspdm_start_session - %x\n", (uint32_t)status);
-        return;
+        return false;
     }
 
     /* get measurement */
@@ -59,12 +61,14 @@ spdm_device_evidence_collection (void *spdm_context)
                                                 &measurement_record_length);
     if (LIBSPDM_STATUS_IS_ERROR(status)) {
         printf("spdm_send_receive_get_measurement - %x\n", (uint32_t)status);
-        return;
+        return false;
     }
 
     LIBSPDM_DEBUG((LIBSPDM_DEBUG_INFO, "write file - %s\n", measurement_name));
-    libspdm_write_output_file (measurement_name,
-                               measurement_record, measurement_record_length);
+    if (!libspdm_write_output_file (measurement_name,
+                                    measurement_record, measurement_record_length)) {
+        return false;
+    }
 
     /* get cert_chain 1 ~ 7 */
     for (slot_id = 1; slot_id < SPDM_MAX_SLOT_COUNT; slot_id++) {
@@ -85,17 +89,19 @@ spdm_device_evidence_collection (void *spdm_context)
         }
         cert_chain_name[18] = slot_id + '0';
         LIBSPDM_DEBUG((LIBSPDM_DEBUG_INFO, "write file - %s\n", cert_chain_name));
-        libspdm_write_output_file (cert_chain_name,
-                                   cert_chain.cert_chain,
-                                   cert_chain.cert_chain_size);
+        if (!libspdm_write_output_file (cert_chain_name,
+                                        cert_chain.cert_chain,
+                                        cert_chain.cert_chain_size)) {
+            return false;
+        }
     }
 
     /* stop session */
     status = libspdm_stop_session(spdm_context, session_id, 0);
     if (LIBSPDM_STATUS_IS_ERROR(status)) {
         printf("libspdm_stop_session - %x\n", (uint32_t)status);
-        return;
+        return false;
     }
 
-    return;
+    return true;
 }
