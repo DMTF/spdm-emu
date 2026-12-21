@@ -25,6 +25,9 @@ libspdm_return_t pci_doe_init_responder ();
 bool m_send_key_update = false;
 bool m_send_get_endpoint_info = false;
 
+/* Set when ONESHOT stops at a peer it cannot serve, so that main() returns 1. */
+static bool m_server_error = false;
+
 bool InitConnectionAndRoleInquiry(SOCKET *sock, uint16_t port_number);
 
 /* This peer's connection is over: either it closed, or the socket broke, or the
@@ -61,6 +64,7 @@ bool platform_server(const SOCKET socket)
         }
         if (!m_decap_tdisp && transport_type != m_use_transport_layer) {
             EMU_ERR("transport_type mismatch\n");
+            m_server_error = (m_serve_mode == SERVE_MODE_ONESHOT);
             return end_connection();
         }
 
@@ -306,7 +310,7 @@ bool platform_server_routine(uint16_t port_number)
 
     closesocket(responder_socket);
     socket_cleanup();
-    return true;
+    return !m_server_error;
 }
 
 int main(int argc, char *argv[])
