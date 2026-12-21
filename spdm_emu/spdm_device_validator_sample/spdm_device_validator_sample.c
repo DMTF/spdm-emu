@@ -54,6 +54,8 @@ bool platform_client_routine(uint16_t port_number)
         }
     }
 
+    result = false;
+
     if (m_use_transport_layer == SOCKET_TRANSPORT_TYPE_PCI_DOE) {
         status = pci_doe_init_request ();
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
@@ -65,18 +67,23 @@ bool platform_client_routine(uint16_t port_number)
     /* Do test - begin*/
 
     m_spdm_context = spdm_client_init ();
-    spdm_responder_conformance_test (m_spdm_context, &m_spdm_responder_validator_config);
-    if (m_spdm_context != NULL) {
-        free(m_spdm_context);
+    if (m_spdm_context == NULL) {
+        printf("spdm_client_init fail\n");
+        goto done;
     }
+    spdm_responder_conformance_test (m_spdm_context, &m_spdm_responder_validator_config);
+    free(m_spdm_context);
 
     /* Do test - end*/
 
+    result = true;
 done:
     response_size = 0;
-    result = communicate_platform_data(
-        platform_socket, SOCKET_SPDM_COMMAND_SHUTDOWN - m_exe_mode,
-        NULL, 0, &response, &response_size, NULL);
+    if (!communicate_platform_data(
+            platform_socket, SOCKET_SPDM_COMMAND_SHUTDOWN - m_exe_mode,
+            NULL, 0, &response, &response_size, NULL)) {
+        result = false;
+    }
 
     closesocket(platform_socket);
 
@@ -84,11 +91,13 @@ done:
     WSACleanup();
 #endif
 
-    return true;
+    return result;
 }
 
 int main(int argc, char *argv[])
 {
+    bool result;
+
     printf("%s version 0.1\n", "spdm_device_validator_sample");
     srand((unsigned int)time(NULL));
 
@@ -96,9 +105,9 @@ int main(int argc, char *argv[])
 
     /* Use custom port if provided, otherwise default to 2323 */
     const uint16_t port = (m_custom_port != 0) ? m_custom_port : DEFAULT_SPDM_PLATFORM_PORT;
-    platform_client_routine(port);
+    result = platform_client_routine(port);
     printf("Client stopped\n");
 
     close_pcap_packet_file();
-    return 0;
+    return (!result);
 }
