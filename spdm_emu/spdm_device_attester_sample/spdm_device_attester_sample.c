@@ -6,6 +6,8 @@
 
 #include "spdm_device_attester_sample.h"
 
+#include <signal.h>
+
 uint8_t m_receive_buffer[LIBSPDM_MAX_SENDER_RECEIVER_BUFFER_SIZE];
 
 extern SOCKET m_socket;
@@ -101,6 +103,13 @@ int main(int argc, char *argv[])
     srand((unsigned int)time(NULL));
 
     process_args("spdm_device_attester_sample", argc, argv);
+
+#ifdef SIGPIPE
+    /* When the Responder has gone away, let send() fail with EPIPE, so that the
+     * sample reports the error, closes its pcap file and exits 1, instead of
+     * being ended by the signal. */
+    signal(SIGPIPE, SIG_IGN);
+#endif /*SIGPIPE*/
 
     /* Use custom port if provided, otherwise default to 2323 */
     const uint16_t port = (m_custom_port != 0) ? m_custom_port : DEFAULT_SPDM_PLATFORM_PORT;
