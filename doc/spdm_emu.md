@@ -76,12 +76,30 @@ This document describes spdm_requester_emu and spdm_responder_emu tool. It can b
          [--port] is the port number for the connection. By default, 2323 is used for MCTP/PCI_DOE and 4194 is used for TCP.
          [--eid] is the MCTP Endpoint Identifier used with MCTP_KERNEL transport (Linux only).
                  For Requester, it is the destination EID of the remote SPDM responder.
-                 Valid unicast range: 1~254. EID 0x00 (Null) and 0xFF (Broadcast) are rejected.
-                 Defined in DMTF DSP0236.
-         [--net] is the MCTP network identifier used with MCTP_KERNEL transport (Linux only).
-                 Selects the target MCTP network when multiple networks coexist on the same host.
-                 By default, MCTP_NET_ANY (0) is used and the kernel selects the network automatically.
-                 Defined in DMTF DSP0236.
+                 For Responder, it is the local EID to bind. Omit it to listen on all local EIDs.
+                 Binding does not assign an EID to an interface.
+                 Valid unicast range: 8~254. EID 0 is Null, 1~7 are reserved, and 255 is
+                 Broadcast (DMTF DSP0236, Table 2).
+         [--net] selects the local Linux MCTP network number for MCTP_KERNEL transport.
+                 This number is local to the network namespace, not the Network ID (UUID)
+                 defined in DSP0236. Two hosts on the same MCTP network may use different
+                 numbers. On the Requester, use its local number and the Responder's EID.
+                 Specify a nonzero --net with --eid to avoid kernel-dependent behavior.
+                 If --net is omitted or 0:
+                   The Requester uses the Linux default network (initially 1).
+                   A Responder without --eid listens on all networks.
+                   A Responder with --eid listens for that EID on all networks or only
+                   on the default network, depending on the kernel.
+                 For concurrent Responders, use a distinct (network, EID) pair per process:
+                   spdm_responder_emu --trans MCTP_KERNEL --net 1 --eid 9
+                   spdm_responder_emu --trans MCTP_KERNEL --net 2 --eid 10
+                 Binding controls which requests a Responder receives, not the source EID
+                 of its replies. Linux uses the first EID of the outgoing interface.
+                 Responders in the same network namespace replying to the same remote
+                 Requester EID on one network share a return route. Only the Responder
+                 whose EID matches that interface's first EID will reply with the expected
+                 source EID. To avoid this, use a separate MCTP network for each Responder
+                 interface and configure the Responder's EID first on that interface.
          [--ver] is version. By default, all are used.
          [--sec_ver] is secured message version. By default, all are used.
          [--cap] is capability flags. Multiple flags can be set together. Please use ',' for them.
