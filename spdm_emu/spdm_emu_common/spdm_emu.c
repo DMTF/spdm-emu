@@ -62,19 +62,19 @@ struct in_addr m_ip_address = { 0x0100007F };
 #endif
 
 /*
- * MCTP Endpoint ID of the remote peer (requester: destination; responder: own
- * EID to bind to, or 0 / MCTP_ADDR_ANY for any).  EID 0x00 is the Null EID
- * (DSP0236 §8.2) and is not valid as a unicast destination address; the
+ * MCTP Endpoint ID (requester: destination; responder: local EID to bind
+ * to, or 0 to select MCTP_ADDR_ANY).  EID 0x00 is the Null EID
+ * (DSP0236 Section 8.2) and is not valid as a unicast destination address; the
  * requester must supply a valid EID via --eid.
  * Parsed on all platforms; only used when MCTP_KERNEL transport is active.
  */
 uint8_t m_use_eid = 0;
 
 /*
- * MCTP network identifier (DSP0236 §8.2).  Defaults to MCTP_NET_ANY so that
- * the OS picks the correct network automatically when only one network is
- * present.  Use --net to target a specific network when multiple MCTP
- * networks are routed on the same host.
+ * Linux MCTP network number local to the network namespace.  On send,
+ * MCTP_NET_ANY selects the default network (initially 1).  On bind with
+ * a specific EID, it can match all networks or just the default network
+ * depending on the kernel.  Specify --net explicitly with --eid.
  * Parsed on all platforms; only used when MCTP_KERNEL transport is active.
  */
 uint32_t m_use_net = MCTP_NET_ANY;
@@ -86,8 +86,10 @@ void print_usage(const char *name)
     printf("   [--ip <ip_address>]\n");
     printf("   [--iface <interface_name>]\n");
     printf("   [--port <port_number>]\n");
-    printf("   [--eid <endpoint_id>]  (MCTP_KERNEL: destination EID, 1~254)\n");
-    printf("   [--net <network_id>]   (MCTP_KERNEL: MCTP network, default any)\n");
+    printf("   [--eid <endpoint_id>]  (MCTP_KERNEL: 8~254, requester destination"
+           " or responder local EID, default any for responder)\n");
+    printf("   [--net <network_id>]   (MCTP_KERNEL: local network number; specify with --eid)\n");
+    printf("                          If omitted or 0, the requester uses the Linux default network.\n");
     printf("   [--ver 1.0|1.1|1.2|1.3|1.4]\n");
     printf("   [--sec_ver 1.0|1.1|1.2]\n");
     printf("   [--decap_tdisp\n");
@@ -1998,14 +2000,14 @@ void process_args(char *program_name, int argc, char *argv[])
 
         if (strcmp(argv[0], "--eid") == 0) {
             if (argc >= 2) {
-                long val = strtol(argv[1], NULL, 0);
+                char *end;
+                long val = strtol(argv[1], &end, 0);
                 /*
-                 * EID 0x00 is the Null EID (DSP0236 §8.2) - not usable as a
-                 * unicast destination.  EID 0xFF is the broadcast EID.
-                 * Valid unicast EIDs are 0x01..0xFE.
+                 * DSP0236 Table 2: 0 is the Null EID, 1-7 are reserved,
+                 * and 255 is the Broadcast EID.
                  */
-                if (val < 0x01 || val > 0xFE) {
-                    printf("invalid --eid %s (valid unicast range: 1-254)\n",
+                if ((end == argv[1]) || (*end != '\0') || (val < 0x08) || (val > 0xFE)) {
+                    printf("invalid --eid %s (valid unicast range: 8-254)\n",
                            argv[1]);
                     print_usage(program_name);
                     exit(1);
@@ -2024,8 +2026,9 @@ void process_args(char *program_name, int argc, char *argv[])
 
         if (strcmp(argv[0], "--net") == 0) {
             if (argc >= 2) {
-                long val = strtol(argv[1], NULL, 0);
-                if (val < 0) {
+                char *end;
+                long long val = strtoll(argv[1], &end, 0);
+                if ((end == argv[1]) || (*end != '\0') || (val < 0) || (val > UINT32_MAX)) {
                     printf("invalid --net %s\n", argv[1]);
                     print_usage(program_name);
                     exit(1);

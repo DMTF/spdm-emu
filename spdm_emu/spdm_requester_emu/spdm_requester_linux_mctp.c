@@ -26,13 +26,13 @@
  * would compete with a concurrently running responder that has already
  * bound the same (network, MCTP_ADDR_ANY, type) tuple and cause EADDRINUSE.
  *
- * m_use_eid must be a valid unicast EID (1-254, per DSP0236 §8.2).
+ * m_use_eid must be a valid unicast EID (8-254, per DSP0236 Section 8.2).
  **/
 bool init_mctp_kernel_client(SOCKET *sock)
 {
     if (m_use_eid == 0) {
         printf("MCTP_KERNEL transport requires a destination EID. "
-               "Use --eid <1-254>.\n");
+               "Use --eid <8-254>.\n");
         return false;
     }
 

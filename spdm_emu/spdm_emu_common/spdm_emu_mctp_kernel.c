@@ -26,7 +26,7 @@
 /*
  * Peer address captured by the most-recent recvfrom() call.
  *
- * DSP0236 §8.17: a requester sets MCTP_TAG_OWNER in outgoing messages and
+ * DSP0236 Section 8.17: a requester sets MCTP_TAG_OWNER in outgoing messages and
  * the kernel allocates a tag, routing the response back to the same socket.
  * A responder receives MCTP_TAG_OWNER=1 and must reply with the same tag
  * value but MCTP_TAG_OWNER=0.  We detect which role we are from whether the
@@ -131,7 +131,7 @@ static bool mctp_kernel_send_payload(SOCKET socket, uint32_t command,
     if (is_responder_reply) {
         /*
          * Reply to a request: clear MCTP_TAG_OWNER, keep the same network,
-         * source EID, and tag value (DSP0236 §8.17).
+         * source EID, and tag value (DSP0236 Section 8.17).
          */
         addr.smctp_network      = m_mctp_recv_addr.smctp_network;
         addr.smctp_addr.s_addr  = m_mctp_recv_addr.smctp_addr.s_addr;
