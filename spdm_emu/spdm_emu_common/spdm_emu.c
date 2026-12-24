@@ -62,8 +62,8 @@ struct in_addr m_ip_address = { 0x0100007F };
 #endif
 
 /*
- * MCTP Endpoint ID of the remote peer (requester: destination; responder: own
- * EID to bind to, or 0 / MCTP_ADDR_ANY for any).  EID 0x00 is the Null EID
+ * MCTP Endpoint ID (requester: destination; responder: local EID to bind
+ * to, or 0 to select MCTP_ADDR_ANY).  EID 0x00 is the Null EID
  * (DSP0236 §8.2) and is not valid as a unicast destination address; the
  * requester must supply a valid EID via --eid.
  * Parsed on all platforms; only used when MCTP_KERNEL transport is active.
@@ -86,7 +86,8 @@ void print_usage(const char *name)
     printf("   [--ip <ip_address>]\n");
     printf("   [--iface <interface_name>]\n");
     printf("   [--port <port_number>]\n");
-    printf("   [--eid <endpoint_id>]  (MCTP_KERNEL: destination EID, 1~254)\n");
+    printf("   [--eid <endpoint_id>]  (MCTP_KERNEL: 1~254, requester destination"
+           " or responder local EID, default any for responder)\n");
     printf("   [--net <network_id>]   (MCTP_KERNEL: MCTP network, default any)\n");
     printf("   [--ver 1.0|1.1|1.2|1.3|1.4]\n");
     printf("   [--sec_ver 1.0|1.1|1.2]\n");
