@@ -161,6 +161,16 @@ bool platform_client_routine(uint16_t port_number)
         goto done;
     }
 
+#if LIBSPDM_ENABLE_ASYNC_REQUESTER && LIBSPDM_SEND_GET_CERTIFICATE_SUPPORT
+    if (m_use_async && ((m_use_async_test & ASYNC_TEST_CANCEL) != 0)) {
+        status = spdm_requester_async_test_cancel(m_spdm_context);
+        if (LIBSPDM_STATUS_IS_ERROR(status)) {
+            EMU_ERR("spdm_requester_async_test_cancel - %x\n", (uint32_t)status);
+            goto done;
+        }
+    }
+#endif /* LIBSPDM_ENABLE_ASYNC_REQUESTER && LIBSPDM_SEND_GET_CERTIFICATE_SUPPORT */
+
     /* Do test - begin*/
 #if (LIBSPDM_ENABLE_CAPABILITY_CERT_CAP && LIBSPDM_ENABLE_CAPABILITY_CHAL_CAP)
     status = do_authentication_via_spdm();

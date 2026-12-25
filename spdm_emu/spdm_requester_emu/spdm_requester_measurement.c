@@ -91,7 +91,7 @@ static libspdm_return_t send_receive_get_measurement(void *spdm_context,
             request_attribute = base_attribute;
         }
         measurement_record_length = measurement_record_size;
-        status = libspdm_get_measurement_ex2(
+        status = spdm_requester_get_measurement_ex2(
             spdm_context, session_id, request_attribute,
             SPDM_GET_MEASUREMENTS_REQUEST_MEASUREMENT_OPERATION_ALL_MEASUREMENTS,
             m_use_slot_id & 0xF, requester_context, NULL, &number_of_block,
@@ -106,7 +106,7 @@ static libspdm_return_t send_receive_get_measurement(void *spdm_context,
         /* 1. query the total number of measurements available.*/
         requester_context[SPDM_REQ_CONTEXT_SIZE - 1] =
             SPDM_GET_MEASUREMENTS_REQUEST_MEASUREMENT_OPERATION_TOTAL_NUMBER_OF_MEASUREMENTS;
-        status = libspdm_get_measurement_ex2(
+        status = spdm_requester_get_measurement_ex2(
             spdm_context, session_id, request_attribute,
             SPDM_GET_MEASUREMENTS_REQUEST_MEASUREMENT_OPERATION_TOTAL_NUMBER_OF_MEASUREMENTS,
             m_use_slot_id & 0xF, requester_context, NULL, &number_of_blocks, NULL, NULL,
@@ -136,7 +136,7 @@ static libspdm_return_t send_receive_get_measurement(void *spdm_context,
                 }
             }
             measurement_record_length = measurement_record_size;
-            status = libspdm_get_measurement_ex2(
+            status = spdm_requester_get_measurement_ex2(
                 spdm_context, session_id, request_attribute,
                 index, m_use_slot_id & 0xF, requester_context, NULL, &number_of_block,
                 &measurement_record_length, measurement_record,
@@ -180,7 +180,7 @@ static libspdm_return_t send_receive_get_measurement(void *spdm_context,
                     }
                 }
                 measurement_record_length = measurement_record_size;
-                status = libspdm_get_measurement_ex2(
+                status = spdm_requester_get_measurement_ex2(
                     spdm_context, session_id, request_attribute,
                     index, m_use_slot_id & 0xF, requester_context, NULL, &number_of_block,
                     &measurement_record_length, measurement_record,

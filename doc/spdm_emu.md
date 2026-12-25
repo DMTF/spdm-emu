@@ -42,6 +42,9 @@ This document describes spdm_requester_emu and spdm_responder_emu tool. It can b
          [--req_slot_id <0~7|0xFF>]
          [--cert_buf <bytes>]
          [--cert_block_len <bytes>]
+         [--async FALSE|TRUE]
+         [--async_send_pending <count>]
+         [--async_test CANCEL|STAT]
          [--save_state <NegotiateStateFileName>]
          [--load_state <NegotiateStateFileName>]
          [--exe_mode SHUTDOWN|CONTINUE]
@@ -135,6 +138,14 @@ This document describes spdm_requester_emu and spdm_responder_emu tool. It can b
          [--cert_block_len] is the Length requested in each GET_CERTIFICATE. It applies to the Requester only.
                 By default, 0 is used: each request asks for as much as MaxSPDMmsgSize allows.
                 A value above 0xFFFF requires SPDM 1.4 and the Responder's LARGE_RESP capability.
+         [--async] is to use the asynchronous Requester functions of libspdm. It applies to the Requester only. By default, FALSE is used.
+                With TRUE, the connection, GET_DIGESTS, GET_CERTIFICATE and GET_MEASUREMENTS are asynchronous operations, outside and inside a session.
+                The other requests use the synchronous functions. It requires libspdm built with LIBSPDM_ENABLE_ASYNC_REQUESTER.
+         [--async_send_pending] is for testing --async TRUE. The send function of the Requester returns LIBSPDM_STATUS_SEND_PENDING
+                <count> times for each message before it sends the message. This simulates a transport that is not ready. By default, 0 is used.
+         [--async_test] is for testing --async TRUE. Multiple flags can be set together. Please use ',' for them.
+                CANCEL means cancel a GET_DIGESTS after the connection, and show that libspdm then requires a new connection.
+                STAT means print the number of asynchronous operations and of waits for a pending send when the Requester ends.
          [--save_state] is to save the current negotiated state to a write-only file.
                  The requester and responder will save state after GET_VERSION/GET_CAPABILITIES /NEGOTIATE_ALGORITHMS.
                  (negotiated state == ver|cap|hash|meas_spec|meas_hash|asym|req_asym|dhe|aead|key_schedule|other_param)
