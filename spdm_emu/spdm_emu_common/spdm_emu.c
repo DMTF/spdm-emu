@@ -124,6 +124,9 @@ void print_usage(const char *name)
     printf("   [--req_slot_id <0~7|0xFF>]\n");
     printf("   [--cert_buf <bytes>]\n");
     printf("   [--cert_block_len <bytes>]\n");
+    printf("   [--async FALSE|TRUE]\n");
+    printf("   [--async_send_pending <count>]\n");
+    printf("   [--async_test CANCEL|STAT]\n");
     printf("   [--save_state <NegotiateStateFileName>]\n");
     printf("   [--load_state <NegotiateStateFileName>]\n");
     printf("   [--exe_mode SHUTDOWN|CONTINUE]\n");
@@ -242,6 +245,22 @@ void print_usage(const char *name)
         "           By default, 0 is used: each request asks for as much as MaxSPDMmsgSize allows.\n");
     printf(
         "           A value above 0xFFFF requires SPDM 1.4 and the Responder's LARGE_RESP capability.\n");
+    printf(
+        "   [--async] is to use the asynchronous Requester functions of libspdm. It applies to the Requester only. By default, FALSE is used.\n");
+    printf(
+        "           With TRUE, the connection, GET_DIGESTS, GET_CERTIFICATE and GET_MEASUREMENTS are asynchronous operations, outside and inside a session.\n");
+    printf(
+        "           The other requests use the synchronous functions. It requires libspdm built with LIBSPDM_ENABLE_ASYNC_REQUESTER.\n");
+    printf(
+        "   [--async_send_pending] is for testing --async TRUE. The send function of the Requester returns LIBSPDM_STATUS_SEND_PENDING\n");
+    printf(
+        "           <count> times for each message before it sends the message. This simulates a transport that is not ready. By default, 0 is used.\n");
+    printf(
+        "   [--async_test] is for testing --async TRUE. Multiple flags can be set together. Please use ',' for them.\n");
+    printf(
+        "           CANCEL means cancel a GET_DIGESTS after the connection, and show that libspdm then requires a new connection.\n");
+    printf(
+        "           STAT means print the number of asynchronous operations and of waits for a pending send when the Requester ends.\n");
     printf("   [--save_state] is to save the current negotiated state to a write-only file.\n");
     printf(
         "           The requester and responder will save state after GET_VERSION/GET_CAPABILLITIES/NEGOTIATE_ALGORITHMS.\n");
@@ -533,6 +552,11 @@ value_string_entry_t m_other_param_value_string_table[] = {
 value_string_entry_t m_pqc_first_policy_string_table[] = {
     { false, "FALSE" },
     { true, "TRUE" },
+};
+
+value_string_entry_t m_async_test_string_table[] = {
+    { ASYNC_TEST_CANCEL, "CANCEL" },
+    { ASYNC_TEST_STAT, "STAT" },
 };
 
 value_string_entry_t m_basic_mut_auth_policy_string_table[] = {
@@ -1779,6 +1803,79 @@ void process_args(char *program_name, int argc, char *argv[])
                 continue;
             } else {
                 printf("invalid --cert_block_len\n");
+                print_usage(program_name);
+                exit(1);
+            }
+        }
+
+        if (strcmp(argv[0], "--async") == 0) {
+            if (argc >= 2) {
+                if (!get_value_from_name(
+                        m_pqc_first_policy_string_table,
+                        LIBSPDM_ARRAY_SIZE(m_pqc_first_policy_string_table),
+                        argv[1], &data32)) {
+                    printf("invalid --async %s\n", argv[1]);
+                    print_usage(program_name);
+                    exit(1);
+                }
+#if !LIBSPDM_ENABLE_ASYNC_REQUESTER
+                if (data32 != 0) {
+                    printf("--async TRUE requires LIBSPDM_ENABLE_ASYNC_REQUESTER\n");
+                    exit(1);
+                }
+#endif /* !LIBSPDM_ENABLE_ASYNC_REQUESTER */
+                m_use_async = (bool)data32;
+                printf("async - 0x%02x\n", m_use_async);
+                argc -= 2;
+                argv += 2;
+                continue;
+            } else {
+                printf("invalid --async\n");
+                print_usage(program_name);
+                exit(1);
+            }
+        }
+
+        if (strcmp(argv[0], "--async_send_pending") == 0) {
+            if (argc >= 2) {
+                char *end;
+                unsigned long long value;
+
+                value = strtoull(argv[1], &end, 0);
+                if ((end == argv[1]) || (*end != '\0') || (argv[1][0] == '-') ||
+                    (value > UINT32_MAX)) {
+                    printf("invalid --async_send_pending %s\n", argv[1]);
+                    print_usage(program_name);
+                    exit(1);
+                }
+                m_use_async_send_pending = (uint32_t)value;
+                printf("async_send_pending - %u\n", m_use_async_send_pending);
+                argc -= 2;
+                argv += 2;
+                continue;
+            } else {
+                printf("invalid --async_send_pending\n");
+                print_usage(program_name);
+                exit(1);
+            }
+        }
+
+        if (strcmp(argv[0], "--async_test") == 0) {
+            if (argc >= 2) {
+                if (!get_flags_from_name(
+                        m_async_test_string_table,
+                        LIBSPDM_ARRAY_SIZE(m_async_test_string_table),
+                        argv[1], &m_use_async_test)) {
+                    printf("invalid --async_test %s\n", argv[1]);
+                    print_usage(program_name);
+                    exit(1);
+                }
+                printf("async_test - 0x%08x\n", m_use_async_test);
+                argc -= 2;
+                argv += 2;
+                continue;
+            } else {
+                printf("invalid --async_test\n");
                 print_usage(program_name);
                 exit(1);
             }

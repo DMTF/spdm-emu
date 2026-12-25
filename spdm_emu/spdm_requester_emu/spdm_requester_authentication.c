@@ -43,8 +43,8 @@ spdm_authentication(void *context, uint8_t *slot_mask,
         0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
 
     if ((m_exe_connection & EXE_CONNECTION_DIGEST) != 0) {
-        status = libspdm_get_digest(context, NULL, slot_mask,
-                                    total_digest_buffer);
+        status = spdm_requester_get_digest(context, NULL, slot_mask,
+                                           total_digest_buffer);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
             return status;
         }
@@ -60,7 +60,7 @@ spdm_authentication(void *context, uint8_t *slot_mask,
     if ((m_exe_connection & EXE_CONNECTION_CERT) != 0) {
         if (slot_id != 0xFF) {
             if (slot_id == 0) {
-                status = libspdm_get_certificate_ex(
+                status = spdm_requester_get_certificate_ex(
                     context, NULL, 0,
                     m_use_cert_block_len, cert_chain_size, cert_chain, NULL, NULL);
                 if (LIBSPDM_STATUS_IS_ERROR(status)) {
@@ -73,7 +73,7 @@ spdm_authentication(void *context, uint8_t *slot_mask,
                 if (m_other_slot_id != 0) {
                     *cert_chain_size = cert_chain_buffer_size;
                     libspdm_zero_mem(cert_chain, cert_chain_buffer_size);
-                    status = libspdm_get_certificate_ex(
+                    status = spdm_requester_get_certificate_ex(
                         context, NULL, m_other_slot_id,
                         m_use_cert_block_len, cert_chain_size, cert_chain, NULL, NULL);
                     if (LIBSPDM_STATUS_IS_ERROR(status)) {
@@ -86,7 +86,7 @@ spdm_authentication(void *context, uint8_t *slot_mask,
                     }
                 }
             } else {
-                status = libspdm_get_certificate_ex(
+                status = spdm_requester_get_certificate_ex(
                     context, NULL, slot_id,
                     m_use_cert_block_len, cert_chain_size, cert_chain, NULL, NULL);
                 if (LIBSPDM_STATUS_IS_ERROR(status)) {
@@ -110,8 +110,8 @@ spdm_authentication(void *context, uint8_t *slot_mask,
     }
 
     if ((m_exe_connection & EXE_CONNECTION_DIGEST) != 0) {
-        status = libspdm_get_digest(context, NULL, slot_mask,
-                                    total_digest_buffer);
+        status = spdm_requester_get_digest(context, NULL, slot_mask,
+                                           total_digest_buffer);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
             return status;
         }
@@ -120,7 +120,7 @@ spdm_authentication(void *context, uint8_t *slot_mask,
     if ((m_exe_connection & EXE_CONNECTION_CERT) != 0) {
         if (slot_id != 0xFF) {
             *cert_chain_size = cert_chain_buffer_size;
-            status = libspdm_get_certificate_ex(
+            status = spdm_requester_get_certificate_ex(
                 context, NULL, slot_id,
                     m_use_cert_block_len, cert_chain_size, cert_chain, NULL, NULL);
             if (LIBSPDM_STATUS_IS_ERROR(status)) {
@@ -134,8 +134,8 @@ spdm_authentication(void *context, uint8_t *slot_mask,
     }
 
     if ((m_exe_connection & EXE_CONNECTION_DIGEST) != 0) {
-        status = libspdm_get_digest(context, NULL, slot_mask,
-                                    total_digest_buffer);
+        status = spdm_requester_get_digest(context, NULL, slot_mask,
+                                           total_digest_buffer);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
             return status;
         }

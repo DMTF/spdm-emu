@@ -71,7 +71,8 @@ libspdm_return_t get_digest_cert_in_session(const uint32_t *session_id)
     libspdm_zero_mem(measurement_hash, sizeof(measurement_hash));
 
     if ((m_exe_session & EXE_SESSION_DIGEST) != 0) {
-        status = libspdm_get_digest(spdm_context, session_id, &slot_mask, total_digest_buffer);
+        status = spdm_requester_get_digest(spdm_context, session_id, &slot_mask,
+                                           total_digest_buffer);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {
             return status;
         }
@@ -83,7 +84,7 @@ libspdm_return_t get_digest_cert_in_session(const uint32_t *session_id)
             if (cert_chain == NULL) {
                 return LIBSPDM_STATUS_ACQUIRE_FAIL;
             }
-            status = libspdm_get_certificate_ex(
+            status = spdm_requester_get_certificate_ex(
                 spdm_context, session_id, m_use_slot_id, m_use_cert_block_len,
                 &cert_chain_size, cert_chain, NULL, 0);
             free(cert_chain);

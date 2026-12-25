@@ -57,6 +57,11 @@ extern uint8_t m_use_ct_exponent;
 extern uint64_t m_use_rtt_us;
 extern uint32_t m_use_cert_buf_size;
 extern uint32_t m_use_cert_block_len;
+extern bool m_use_async;
+extern uint32_t m_use_async_send_pending;
+#define ASYNC_TEST_CANCEL 0x1
+#define ASYNC_TEST_STAT 0x2
+extern uint32_t m_use_async_test;
 
 extern uint8_t m_use_basic_mut_auth;
 extern uint8_t m_use_mut_auth;
