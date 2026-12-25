@@ -76,11 +76,22 @@ This document describes spdm_requester_emu and spdm_responder_emu tool. It can b
          [--port] is the port number for the connection. By default, 2323 is used for MCTP/PCI_DOE and 4194 is used for TCP.
          [--eid] is the MCTP Endpoint Identifier used with MCTP_KERNEL transport (Linux only).
                  For Requester, it is the destination EID of the remote SPDM responder.
+                 For Responder, it is the local EID to bind. Omit it to listen on all local EIDs.
+                 Binding does not assign an EID to an interface.
                  Valid unicast range: 1~254. EID 0x00 (Null) and 0xFF (Broadcast) are rejected.
                  Defined in DMTF DSP0236.
          [--net] is the MCTP network identifier used with MCTP_KERNEL transport (Linux only).
                  Selects the target MCTP network when multiple networks coexist on the same host.
-                 By default, MCTP_NET_ANY (0) is used and the kernel selects the network automatically.
+                 With --net omitted (0), Linux uses the default network for a specific EID.
+                 A Responder without either --net or --eid listens on all networks.
+                 For concurrent Responders, use a distinct (network, EID) pair per process, e.g.:
+                   spdm_responder_emu --trans MCTP_KERNEL --net 1 --eid 9
+                   spdm_responder_emu --trans MCTP_KERNEL --net 1 --eid 10
+                   spdm_responder_emu --trans MCTP_KERNEL --net 2 --eid 9
+                 Use the same --net and --eid on the Requester to select a Responder.
+                 Linux uses the first EID of the outgoing interface as the reply source.
+                 Ensure the route back to the Requester selects an interface whose first EID
+                 matches the Responder. Multiple EIDs on one interface are not sufficient.
                  Defined in DMTF DSP0236.
          [--ver] is version. By default, all are used.
          [--sec_ver] is secured message version. By default, all are used.
