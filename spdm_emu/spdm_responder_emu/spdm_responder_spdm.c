@@ -599,21 +599,40 @@ void spdm_server_connection_state_callback(
                         NULL, NULL);
                 }
 
-                res1 = libspdm_read_responder_public_certificate_chain_per_slot(
-                    1,
-                    m_use_hash_algo,
-                    m_use_asym_algo,
-                    &data1, &data1_size,
-                    NULL, NULL);
+                /* With ALIAS_CERT_CAP, every slot holds an AliasCert chain. */
+                if ((data32 & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ALIAS_CERT_CAP) == 0) {
+                    res1 = libspdm_read_responder_public_certificate_chain_per_slot(
+                        1,
+                        m_use_hash_algo,
+                        m_use_asym_algo,
+                        &data1, &data1_size,
+                        NULL, NULL);
+                } else {
+                    res1 = libspdm_read_responder_public_certificate_chain_alias_cert_per_slot(
+                        1,
+                        m_use_hash_algo,
+                        m_use_asym_algo,
+                        &data1, &data1_size,
+                        NULL, NULL);
+                }
 
                 /* slot 4 uses a different leaf key (multi-key example). */
                 if (multi_key_conn_rsp) {
-                    res4 = libspdm_read_responder_public_certificate_chain_per_slot(
-                        4,
-                        m_use_hash_algo,
-                        m_use_asym_algo,
-                        &data4, &data4_size,
-                        NULL, NULL);
+                    if ((data32 & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ALIAS_CERT_CAP) == 0) {
+                        res4 = libspdm_read_responder_public_certificate_chain_per_slot(
+                            4,
+                            m_use_hash_algo,
+                            m_use_asym_algo,
+                            &data4, &data4_size,
+                            NULL, NULL);
+                    } else {
+                        res4 = libspdm_read_responder_public_certificate_chain_alias_cert_per_slot(
+                            4,
+                            m_use_hash_algo,
+                            m_use_asym_algo,
+                            &data4, &data4_size,
+                            NULL, NULL);
+                    }
                 }
             }
             if (m_use_pqc_asym_algo != 0) {
@@ -631,21 +650,40 @@ void spdm_server_connection_state_callback(
                         NULL, NULL);
                 }
 
-                res1 = libspdm_read_pqc_responder_public_certificate_chain_per_slot(
-                    1,
-                    m_use_hash_algo,
-                    m_use_pqc_asym_algo,
-                    &data1, &data1_size,
-                    NULL, NULL);
+                /* With ALIAS_CERT_CAP, every slot holds an AliasCert chain. */
+                if ((data32 & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ALIAS_CERT_CAP) == 0) {
+                    res1 = libspdm_read_pqc_responder_public_certificate_chain_per_slot(
+                        1,
+                        m_use_hash_algo,
+                        m_use_pqc_asym_algo,
+                        &data1, &data1_size,
+                        NULL, NULL);
+                } else {
+                    res1 = libspdm_read_pqc_responder_public_certificate_chain_alias_cert_per_slot(
+                        1,
+                        m_use_hash_algo,
+                        m_use_pqc_asym_algo,
+                        &data1, &data1_size,
+                        NULL, NULL);
+                }
 
                 /* slot 4 uses a different leaf key (multi-key example). */
                 if (multi_key_conn_rsp) {
-                    res4 = libspdm_read_pqc_responder_public_certificate_chain_per_slot(
-                        4,
-                        m_use_hash_algo,
-                        m_use_pqc_asym_algo,
-                        &data4, &data4_size,
-                        NULL, NULL);
+                    if ((data32 & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ALIAS_CERT_CAP) == 0) {
+                        res4 = libspdm_read_pqc_responder_public_certificate_chain_per_slot(
+                            4,
+                            m_use_hash_algo,
+                            m_use_pqc_asym_algo,
+                            &data4, &data4_size,
+                            NULL, NULL);
+                    } else {
+                        res4 = libspdm_read_pqc_responder_public_certificate_chain_alias_cert_per_slot(
+                            4,
+                            m_use_hash_algo,
+                            m_use_pqc_asym_algo,
+                            &data4, &data4_size,
+                            NULL, NULL);
+                    }
                 }
             }
             if ((m_use_asym_algo != 0) || (m_use_pqc_asym_algo != 0)) {
@@ -744,9 +782,8 @@ void spdm_server_connection_state_callback(
                         libspdm_set_data(spdm_context,
                                          LIBSPDM_DATA_LOCAL_KEY_PAIR_ID,
                                          &parameter, &data8, sizeof(data8));
-                        /* With ALIAS_CERT_CAP, slot 0 holds the AliasCert chain. */
-                        if ((populated_slot_id[slot_index] == 0) &&
-                            ((data32 & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ALIAS_CERT_CAP) != 0)) {
+                        /* With ALIAS_CERT_CAP, every slot holds an AliasCert chain. */
+                        if ((data32 & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_ALIAS_CERT_CAP) != 0) {
                             data8 = SPDM_CERTIFICATE_INFO_CERT_MODEL_ALIAS_CERT;
                         } else {
                             data8 = SPDM_CERTIFICATE_INFO_CERT_MODEL_DEVICE_CERT;
