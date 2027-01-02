@@ -74,6 +74,13 @@ uint64_t m_use_rtt_us = 0;
 uint32_t m_use_cert_buf_size = 0;
 /* Length requested in each GET_CERTIFICATE. 0 means as much as MaxSPDMmsgSize allows. */
 uint32_t m_use_cert_block_len = 0;
+/* The Requester uses the asynchronous Requester functions of libspdm. */
+bool m_use_async = false;
+/* Test only. The send function of the Requester returns LIBSPDM_STATUS_SEND_PENDING this many
+ * times for each message of an asynchronous operation before it sends the message. */
+uint32_t m_use_async_send_pending = 0;
+/* Test only. ASYNC_TEST_* */
+uint32_t m_use_async_test = 0;
 /*
  * 0
  * 1

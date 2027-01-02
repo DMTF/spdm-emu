@@ -85,11 +85,77 @@ bool communicate_platform_data(SOCKET socket, uint32_t command,
     return result;
 }
 
+#if LIBSPDM_ENABLE_ASYNC_REQUESTER
+/* An asynchronous operation of libspdm runs. libspdm does not tell the send function which kind
+ * of function calls it, so the Requester records it. */
+static bool m_async_operation = false;
+/* The send function returned LIBSPDM_STATUS_SEND_PENDING for the message, and libspdm gives the
+ * same message again. */
+static bool m_async_send_pending = false;
+/* --async_send_pending: how many times the send of the message is still pending. */
+static uint32_t m_async_send_pending_left = 0;
+
+void spdm_device_set_async(bool async)
+{
+    m_async_operation = async;
+    m_async_send_pending = false;
+}
+
+void spdm_device_expect_late_response(void)
+{
+    m_late_response_pending = true;
+    m_late_response_capacity = spdm_emu_get_receiver_buffer_size();
+}
+
+bool spdm_device_async_receive_message(size_t *message_size, void *message, bool *late)
+{
+    uint32_t command;
+
+    *late = m_late_response_pending;
+    if (m_late_response_pending) {
+        return discard_late_response();
+    }
+    return receive_platform_message(m_socket, &command, message, message_size);
+}
+
+/* The send function while an asynchronous operation runs. A late response is discarded by the
+ * event loop, which waits for it, and not here. */
+static libspdm_return_t spdm_device_async_send_message(size_t request_size, const void *request)
+{
+    if (!m_async_send_pending) {
+        m_async_send_pending = true;
+        m_async_send_pending_left = m_use_async_send_pending;
+    }
+    if (m_async_send_pending_left != 0) {
+        /* --async_send_pending: a simulated pending send. Nothing is sent. */
+        m_async_send_pending_left--;
+        return LIBSPDM_STATUS_SEND_PENDING;
+    }
+    m_async_send_pending = false;
+
+    /* The emulator writes the message with a blocking send(). A transport that does not wait
+     * returns LIBSPDM_STATUS_SEND_PENDING here when it cannot take the whole message, and goes
+     * on with it when it is called again. */
+    if (!send_platform_data(m_socket, SOCKET_SPDM_COMMAND_NORMAL,
+                            request, (uint32_t)request_size)) {
+        EMU_ERR("send_platform_data Error - %x\n", socket_errno());
+        return LIBSPDM_STATUS_SEND_FAIL;
+    }
+    return LIBSPDM_STATUS_SUCCESS;
+}
+#endif /* LIBSPDM_ENABLE_ASYNC_REQUESTER */
+
 libspdm_return_t spdm_device_send_message(void *spdm_context,
                                           size_t request_size, const void *request,
                                           uint64_t timeout)
 {
     bool result;
+
+#if LIBSPDM_ENABLE_ASYNC_REQUESTER
+    if (m_async_operation) {
+        return spdm_device_async_send_message(request_size, request);
+    }
+#endif /* LIBSPDM_ENABLE_ASYNC_REQUESTER */
 
     if (!discard_late_response()) {
         return LIBSPDM_STATUS_SEND_FAIL;
@@ -424,7 +490,7 @@ void *spdm_client_init(void)
         }
     } else if (m_load_state_file_name == NULL) {
         /* Skip if state is loaded*/
-        status = libspdm_init_connection(
+        status = spdm_requester_init_connection(
             spdm_context,
             (m_exe_connection & EXE_CONNECTION_VERSION_ONLY) != 0);
         if (LIBSPDM_STATUS_IS_ERROR(status)) {

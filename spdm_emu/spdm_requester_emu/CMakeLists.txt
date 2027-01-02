@@ -16,6 +16,7 @@ endif()
 
 set(src_spdm_requester_emu
     spdm_requester_spdm.c
+    spdm_requester_async.c
     spdm_requester_authentication.c
     spdm_requester_endpoint_info.c
     spdm_requester_measurement.c
